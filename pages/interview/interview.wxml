@@ -1,0 +1,15 @@
+<!--pages/interview/interview.wxml-->
+<view class='container'> 
+    <icon class="record-button" bindtap="changeStatus">
+        {{ isRecording ? '停止录音' : recordingBtnText }}
+    </icon>
+    <text class='recording-text' wx:if="{{isRecording}}">{{recordingText}}</text>
+    <view class="container_horizontal">
+        <icon class="play-button" bindtouchstart="changePlayStatus">
+            {{ isPlaying ? '停止播放' : '播放录音' }}
+        </icon>
+        <icon class="play-button" bindtap="uploadAudio">上传</icon>
+    </view>
+    <text style="font-size: 1.2rem;">当前进度: {{ currentTime }} 秒，总时长: {{ duration }} 秒</text>
+    
+</view>

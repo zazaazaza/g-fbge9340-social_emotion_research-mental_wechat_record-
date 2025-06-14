@@ -1,0 +1,5 @@
+/* pages/index/index.wxss */
+.scroll-view-container {
+    width: 100vw; /* 100%的视口宽度 */
+    height: 100vh; /* 100%的视口高度 */
+}

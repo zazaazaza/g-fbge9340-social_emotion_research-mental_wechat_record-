@@ -1,0 +1,36 @@
+<!--index.wxml-->
+<scroll-view class="scrollarea" scroll-y type="list">
+  <view class="container">
+    <text >段落编号：{{currentIndex+1}}/{{textLength}}</text>
+    
+    <view class="container_horizontal">
+      <image class="arrow-left" src="/images/left.png" bindtap="prevText"></image>
+    <text class="text-input" >{{currentText}}</text>
+    <image class="arrow-right" src="/images/right.png" bindtap="nextText"></image>
+    </view>
+    <view>
+        当前段落
+        <text style="color: {{isUpload ? 'green' : 'red'}}; font-weight: bold;">{{isUpload ? '已上传' : '未上传'}}</text>, 完成上传：{{clips.length}}/{{textLength}}
+    </view>
+
+    <!-- 圆形按钮 -->
+    
+      <icon class="record-button"
+            bindtap="changeStatus">
+
+      {{ isRecording ? '停止录音' : recordingBtnText }}
+      </icon>
+      <text class='recording-text' wx:if="{{isRecording}}">{{recordingText}}</text>
+
+      <view class="container_horizontal">
+      <icon class="play-button"
+            bindtouchstart="playRecordedAudio"
+            bindtouchend="playStopRecordedAudio">
+            {{ isPlaying ? '停止播放' : '播放录音' }}</icon>
+            
+      <icon class="play-button"
+            bindtap="uploadAudio">下一条</icon>
+      </view>
+      <text>当前进度: {{ currentTime }} 秒，总时长: {{ duration }} 秒</text>
+  </view>
+</scroll-view>

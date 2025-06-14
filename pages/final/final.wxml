@@ -1,0 +1,4 @@
+<!--pages/final/final.wxml-->
+<scroll-view class="scroll-view-container" scroll-y="true" style="width: 100%; height: 100vh;">
+  <image src="/images/long.png" mode="widthFix" style="width: 100%; height: auto;"></image>
+</scroll-view>

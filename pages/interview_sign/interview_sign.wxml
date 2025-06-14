@@ -1,0 +1,26 @@
+<view class="signature-container">
+    <view class="signature-title" bgColor="bg-white">
+        <text class="title">电子签名</text>
+    </view>
+    <view class="wrapper" >
+        <view class="handBtn">
+            <image catchtap="selectColorEvent" src="{{selectColor == 'black' ? '/images/color_black_select.png' : '/images/color_black.png'}}" class="{{ selectColor === 'black' ? 'color_select' : '' }} black-select" data-color="black"
+            data-color-value="#1A1A1A"></image>
+            <image catchtap="selectColorEvent" src="{{selectColor == 'red' ? '/images/color_red_select.png' : '/images/color_red.png'}}" class="{{ selectColor === 'red' ? 'color_select' : '' }} red-select" data-color="red"
+            data-color-value="#ca262a"></image>
+            <button catchtap="retDraw" class="delBtn  bg-white" style="width: 90px;">重写</button>
+            <button catchtap="previewCanvasImg" class="previewBtn  bg-white " style="width: 90px;">预览</button>
+            <button catchtap="saveCanvasAsImg" class="saveBtn  bg-white " style="width: 90px;">保存</button>
+            <button catchtap="BackPage" class="cancelBtn" style="width: 90px;">取消</button>
+            <button catchtap="subCanvas" class="subBtn" style="width: 90px;">完成</button>
+        </view>
+        <view class="handCenter">
+            <canvas class="handWriting" disable-scroll="true" bindtouchstart="uploadScaleStart" bindtouchmove="uploadScaleMove"
+            bindtouchend="uploadScaleEnd" bindtap="mouseDown" canvas-id="handWriting" id="handWriting">
+            </canvas>
+        </view>
+        <view class="handRight">
+            <view class="handTitle">手写板</view>
+        </view>
+    </view>
+</view>

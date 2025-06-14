@@ -1,0 +1,104 @@
+<!--pages/scale_list/scale_list.wxml-->
+<view class="container">
+  <!-- 量表内容 -->
+  <view>
+    <block wx:if="{{!isScaleComplete}}">
+
+   <view class="progress-container">
+     <view class="progress-bar">
+      <view class="progress-fill" style="width:{{progress}}%;"></view>
+  </view>
+  <text class="progress-text">{{progress}}%</text>
+</view>
+    </block>
+    
+    <!-- 量表问题区域 -->
+    <block wx:if="{{!isScaleComplete}}">
+      <view class="scale-container">
+        <view class="scale-header">
+          <text>问题 {{currentScaleIndex+1}}/{{scales.length}}</text>
+        </view>
+        
+        <view class="scale-question">
+          <text>{{scales[currentScaleIndex].title}}</text>
+        </view>
+        
+        <view class="scale-options">
+          <block wx:for="{{scales[currentScaleIndex].options}}" wx:key="index">
+            <view 
+              class="option {{scales[currentScaleIndex].answer === index ? 'selected' : ''}}"
+              bindtap="selectOption"
+              data-scaleid="{{scales[currentScaleIndex].id}}"
+              data-optionindex="{{index}}"
+            >
+              <text>{{item}}</text>
+            </view>
+          </block>
+        </view>
+      </view>
+      
+      <view class="navigation-buttons">
+        <button 
+          class="prev-btn" 
+          bindtap="prevScale" 
+          disabled="{{currentScaleIndex === 0}}"
+        >
+          上一题
+        </button>
+        <button 
+          class="next-btn" 
+          bindtap="{{currentScaleIndex === scales.length - 1 ? 'submitScales' : 'nextScale'}}"
+        >
+          {{currentScaleIndex === scales.length - 1 ? '提交' : '下一题'}}
+        </button>
+      </view>
+    </block>
+    
+     <!-- 录音部分 -->
+     <block wx:if="{{isScaleComplete}}">
+      <view class="container">
+        <text>段落编号：{{currentIndex+1}}/{{textLength}}</text>
+        
+        <view class="container_horizontal">
+          <image class="arrow" src="/images/left.png" bindtap="prevText"></image>
+          <view class="text-content">
+            {{currentText}}
+          </view>
+          <image class="arrow" src="/images/right.png" bindtap="nextText"></image>
+        </view>
+        
+        <view class="upload-status">
+          当前段落
+          <text style="color: {{isUpload ? 'green' : 'red'}}; font-weight: bold;">{{isUpload ? '已上传' : '未上传'}}</text>, 完成上传：{{clips.length}}/{{textLength}}
+        </view>
+    
+        <!-- 圆形按钮 -->
+        <icon 
+        class="record-button {{isRecording ? 'recording' : ''}}"
+        bindtap="changeStatus">
+        {{ isRecording ? '停止录音' : recordingBtnText }}
+      </icon>
+        
+        <text class='recording-text' wx:if="{{isRecording}}">{{recordingText}}</text>
+    
+        <view class="container_horizontal">
+          <icon 
+            class="play-button {{isPlaying ? 'playing' : ''}}"
+            bindtap="{{isPlaying ? 'stopRecordedAudio' : 'playRecordedAudio'}}">
+            {{ isPlaying ? '停止播放' : '播放录音' }}
+          </icon>
+          
+          <icon 
+            class="play-button"
+            bindtap="uploadAudio">
+            下一条
+          </icon>
+        </view>
+        
+        <text class="progress-info">
+          当前进度: {{ currentTime }} 秒，总时长: {{ duration }} 秒
+        </text>
+      </view>
+    </block>
+  </view>
+</view>
