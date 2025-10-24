@@ -2,10 +2,28 @@
 const db = wx.cloud.database()
 const scaleDB = db.collection('scale_data')
 const recordDB = db.collection('scale_recordings')
+const consentDB = db.collection('consent_records'); 
 const defaultAvatarUrl = 'https://mmbiz.qpic.cn/mmbiz/icTdbqWNOwNRna42FI242Lcia07jQodd2FJGIYQfG0LAJGFxM4FbnQP6yfMxBgJ0F3YRqJCJ1aPAK2dQagdusBZg/0'
+
+const REVERSE_ITEMS = [1, 5, 6, 7, 9, 10, 13, 15, 21, 25];
 
 Page({
   data: {
+    // 知情同意书
+    showConsentPage: true, // 是否显示知情同意书页面
+    consentText: "感谢您愿意参与本次语音探索，这将是一段富有意义的旅程。本次测评设置有隐私保护，您的所有数据信息都已被严格加密保护，仅用于为同学们提供更好的心理发展服务。确认您知情并同意请朗读：“我愿意参与本次语音测评。”",
+    isConsentUploaded: false,
+    consentRecording: false, // 是否正在录制知情同意书
+    consentUploaded: false, // 知情同意书是否已上传
+    consentAudioFile: '', // 知情同意书录音文件路径
+    consentDuration: 0, // 知情同意书录音时长
+    consentCurrentTime: 0, // 知情同意书录音当前进度
+    consentRecordingBtnText: '录音', // 按钮文字
+    consentIsPlaying: false, // 是否正在播放知情同意书录音
+    //11111111111111111111
+    tempAnswers: [], // 用于暂存所有答案
+    isScaleSubmitted: false,// 是否已提交量表
+
     // 量表数据
     scales: [
       {
@@ -168,11 +186,10 @@ Page({
     currentScaleIndex: 0,
     progress: 0, 
 
-    // 录音相关
-    textLength: 18,
+    // 录音相关   
+    textLength: 17,
     textIndex: Array.from({length: 16}, (_, i) => i+1),
     textList: {
-      0: "感谢您打开语音量表，这将是一次有趣的探索。\n本次测评设置有隐私保护，您的所有数据信息都已被严格加密保护，仅用于为同学们提供更好的心理发展服务。\n请朗读“我愿意参与本次语音测评”，开始您的朗读任务。",
       1: "冰川上湛蓝的湖面平静如镜。",
       2: "“己所不欲，勿施于人”、“出入相友，守望相助”，这也是社会主义核心价值观中“和谐”的反映。",
       3: "我感到就像一个巨大的海绵吸走了世界上所有的快乐，留下的只有痛苦！",
@@ -218,9 +235,125 @@ canIUseNicknameComp: wx.canIUse('input.type.nickname'),
        showRecording: false,   // 是否显示录音界面
        stu_id: '',
        stu_name: '',
+       stu_age:'',
+       stu_gender:'',
        recordingTextTimer: null,  // 录音文字定时器
        isScaleSubmitted: false,
-       dotCount: 0
+       dotCount: 0,
+       isAllRecordingsComplete: false // 新增：是否完成所有录音
+  },
+
+    // 知情同意书录音功能
+    startConsentRecording() {
+      if (!this.data.consentRecording) {
+        this.setData({ consentRecording: true, consentRecordingBtnText: '停止录音' ,
+        dotCount: 0 // 重置点号计数
+      }); 
+
+        // 生成唯一文件名
+      // const fileName = `consent_${this.data.stu_id}_${new Date().getTime()}.mp3`;
+        // 按需求改为 “学号_姓名_0_时间戳.mp3”（注意：0 直接作为固定字符串保留）
+        const fileName = `${this.data.stu_id}_${this.data.stu_name}_0_${new Date().getTime()}.mp3`;
+
+        this.data.recorderManager.start({
+          duration: 600000,
+          format: 'mp3',
+          sampleRate: 44100,
+          encodeBitRate: 128000
+        });
+      } else {
+        this.stopConsentRecording(); 
+      }
+    },
+
+    stopConsentRecording() {
+      if (this.data.consentRecording) {
+        this.setData({ 
+          consentRecording: false, consentRecordingBtnText: '录音' }); 
+        this.data.recorderManager.stop();
+      }
+    },
+    playConsentAudio() {
+      if (this.data.consentAudioFile) {
+        this.data.audioContext.stop();
+        this.data.audioContext.src = this.data.consentAudioFile;
+        this.data.audioContext.play();
+        this.setData({ consentIsPlaying: true });
+      } else {
+        wx.showToast({
+          title: '请先录音',
+          icon: 'none',
+          duration: 2000
+        });
+      }
+    },
+    stopConsentAudio() {
+      if (this.data.consentIsPlaying) {
+        this.data.audioContext.stop();
+        this.setData({ consentIsPlaying: false });
+      }
+    },
+    uploadConsentAudio() {
+      const filePath = this.data.consentAudioFile;
+      if (!filePath) {
+        wx.showToast({
+          title: '未找到音频文件',
+          icon: 'none',
+        });
+        return;
+      }
+
+      wx.cloud.uploadFile({
+        // cloudPath: `consent_${this.data.stu_id}_${new Date().getTime()}.mp3`,
+        cloudPath: `${new Date().toISOString().substring(0, 10)}/${this.data.stu_id}_${this.data.stu_name}/语音量表2/${this.data.stu_id}_${this.data.stu_name}_0_${new Date().getTime()}.mp3`,
+        filePath: filePath,
+        success: (res) => {
+          console.log('知情同意书上传成功', res);
+
+        // 保存到云数据库
+        const consentRecord = {
+          stuId: this.data.stu_id,
+          stuName: this.data.stu_name,
+          stuAge:this.data.stu_age,
+          stuGender:this.data.stu_gender,
+          fileID: res.fileID,
+          duration: this.data.consentDuration,
+          timestamp: new Date().getTime(),
+        };
+
+        consentDB.add({
+          data: consentRecord,
+        })
+        .then(() => {
+          console.log('知情同意书记录保存成功');
+          this.setData({ isConsentUploaded: true });
+          wx.showToast({
+            title: '上传成功',
+            icon: 'success',
+            duration: 2000,
+          });
+
+         // 上传成功后自动跳转到量表页面
+  this.setData({ showConsentPage: false });
+        })
+        .catch((err) => {
+          console.error('知情同意书记录保存失败', err);
+          wx.showToast({
+            title: '保存失败，请稍后再试',
+            icon: 'error',
+            duration: 2000,
+          });
+        });
+      },
+      fail: (err) => {
+        console.error('上传失败', err);
+        wx.showToast({
+          title: '上传失败，请稍后再试',
+          icon: 'error',
+          duration: 2000,
+        });
+      },
+    });
   },
 
   onLoad(options) {
@@ -229,13 +362,17 @@ canIUseNicknameComp: wx.canIUse('input.type.nickname'),
     // 获取登录信息
     const stu_id = wx.getStorageSync('stu_id');
     const stu_name = wx.getStorageSync('stu_name');
+    const stu_age=wx.getStorageSync('stu_age');
+    const stu_gender=wx.getStorageSync('stu_gender');
     
     this.setData({
       stu_id: stu_id,
       stu_name: stu_name,
-      currentText: this.data.textList[0]
+      stu_age:stu_age,
+      stu_gender:stu_gender,
+      currentText: this.data.textList[1]
     }, () => {
-      this.checkProgress(stu_id, stu_name)
+      this.checkProgress(stu_id, stu_name,stu_gender,stu_age)
     });
       
     // 检查云端进度
@@ -243,7 +380,7 @@ canIUseNicknameComp: wx.canIUse('input.type.nickname'),
     
         /* 设置正在录音这个动态字幕 */
         this.data.recordingTextTimer = setInterval(function() {
-          if (that.data.isRecording) {
+          if (that.data.isRecording|| that.data.consentRecording) {
             const dots = '.'.repeat(that.data.dotCount % 4); 
             that.setData({
               recordingText: '正在录音' + dots,
@@ -252,7 +389,7 @@ canIUseNicknameComp: wx.canIUse('input.type.nickname'),
           }
         }, 500);
         this.setData({
-          textIndex: [0, 17].concat(this.getRandomPermutation())
+          textIndex: [1, 17].concat(this.getRandomPermutation())
         });
        
 
@@ -261,33 +398,50 @@ canIUseNicknameComp: wx.canIUse('input.type.nickname'),
             // 录音开始事件
             this.data.recorderManager.onStart(() => {
               console.log('录音开始');
-              this.setData({
-                isRecording: true
-              });
-              this.startTimer();
-            });
+ if (this.data.showConsentPage) {
+        this.setData({ consentRecording: true });
+      } else {
+        this.setData({ isRecording: true });
+      }
+      this.startTimer();
+    });
            // 录音停止事件     
            this.data.recorderManager.onStop((res) => {
             console.log('录音结束', res.tempFilePath);
             this.stopTimer();
-
-          // 使用用户名和密码组合成文件名
-          const fileName = `${this.data.stu_id}_${this.data.stu_name}_${this.data.textIndex[this.data.currentIndex]}_${new Date().getTime()}.mp3`;
-          // 修改保存文件的路径为本地地址，确保路径唯一
+    
+            // 生成文件名
+            const prefix = this.data.showConsentPage 
+            ? `consent_${this.data.stu_id}` 
+            : `${this.data.stu_id}_${this.data.stu_name}_${this.data.textIndex[this.data.currentIndex]}`;
+          
+          const fileName = `${prefix}_${new Date().getTime()}.mp3`;
           const localFilePath = `${wx.env.USER_DATA_PATH}/${fileName}`;
-
-      wx.getFileSystemManager().saveFile({ // 录制好的音频保存到本地
-          tempFilePath: res.tempFilePath,
-          filePath: localFilePath,
-        success: (saveRes) => {
-          console.log('保存录音文件成功', saveRes.savedFilePath);
+    
+          wx.getFileSystemManager().saveFile({
+            tempFilePath: res.tempFilePath,
+            filePath: localFilePath,
+            success: (saveRes) => {
+              console.log('保存录音文件成功', saveRes.savedFilePath);
           // 使用 setData 更新音频文件路径，确保页面数据同步更新
-          this.setData({
-            audioFile: saveRes.savedFilePath,
-            fileName: fileName,
-            duration: (res.duration/1000).toFixed(3),   //修改更新录音时长的时间
-            recordingBtnText: '重录',
-          });
+          if (this.data.showConsentPage) {
+            // 保存到知情同意书变量
+            this.setData({
+              consentAudioFile: saveRes.savedFilePath,
+              consentDuration: (res.duration/1000).toFixed(3),
+              consentRecordingBtnText: '重录',
+              duration: (res.duration/1000).toFixed(3) // 同时更新显示的时长
+            });
+          } else {
+            // 保存到量表录音变量
+            this.setData({
+              audioFile: saveRes.savedFilePath,
+              fileName: fileName,
+              duration: (res.duration/1000).toFixed(3),
+              recordingBtnText: '重录',
+            });
+          }
+
           wx.showToast({
             title: '保存成功',
             icon: 'success',
@@ -305,10 +459,7 @@ canIUseNicknameComp: wx.canIUse('input.type.nickname'),
           });
         });
         
-        this.setData({
-          isRecording: false
-        });
-        
+
     // 添加音频加载完成事件监听
     this.data.audioContext = wx.createInnerAudioContext();
     this.data.audioContext.onCanplay(() => {
@@ -346,7 +497,7 @@ canIUseNicknameComp: wx.canIUse('input.type.nickname'),
         // 生成随机排列的文本索引
       getRandomPermutation: function () {
         // 创建包含 0 到 16 的数组
-        let arr = Array.from({length: 16}, (_, i) => i+1);
+        let arr = Array.from({length: 15}, (_, i) => i+2);
         // Fisher-Yates 洗牌算法
         for (let i = arr.length - 1; i > 0; i--) {
             // 生成 0 到 i 的随机数
@@ -447,48 +598,62 @@ canIUseNicknameComp: wx.canIUse('input.type.nickname'),
   },
     // 切换录音状态
     changeStatus: function() {
-      if(!this.data.isRecording) {
-        this.startRecord()
+      if (this.data.showConsentPage) {
+        // 处理知情同意书录音
+        if (!this.data.consentRecording) {
+          this.startConsentRecording();
+        } else {
+          this.stopConsentRecording();
+        }
       } else {
-        this.stopRecord()
+        // 处理普通文本录音
+        if (!this.data.isRecording) {
+          this.startRecord();
+        } else {
+          this.stopRecord();
+        }
       }
     },
       // 计时器
-  startTimer: function () {
-    if (this.data.isRecording){
-      this.data.duration = 0;
-    }
-    this.data.timer = setInterval(() => {
-      if (this.data.isPlaying) {
-        this.setData({
-          currentTime: (this.data.audioContext.currentTime).toFixed(3)
-        });
-      } else if(this.data.isRecording) {
-        this.setData({
-          duration: this.data.duration + 1,
-        })
-      } else {
-        this.stopTimer();
-      }
-    }, 1000); // 更新频率，以毫秒为单位
-  },
-  stopTimer: function () {
-    if (this.data.timer != null) {
-      clearInterval(this.data.timer);
-      this.data.timer = null;
-    }
-},
+      startTimer: function () {
+        if (this.data.isRecording || this.data.consentRecording) {
+          this.data.duration = 0;
+          this.data.startTime = Date.now(); 
+        }
+        
+        this.data.timer = setInterval(() => {
+          if (this.data.isPlaying) {
+            this.setData({
+              currentTime: (this.data.audioContext.currentTime).toFixed(3)
+            });
+          } else if(this.data.isRecording || this.data.consentRecording) {
+            const elapsed = (Date.now() - this.data.startTime) / 1000;
+            this.setData({
+              duration: elapsed.toFixed(3) // 保留3位小数
+            });
+          } else {
+            this.stopTimer();
+          }
+        }, 1000);
+      },
+      stopTimer: function () {
+        if (this.data.timer != null) {
+          clearInterval(this.data.timer);
+          this.data.timer = null;
+        }
+      },
   // 播放录音
   playRecordedAudio: function () {
-    // 每次播放时更新音频源
-    console.log(this.data.audioFile ? "录音存在" : "录音不存在");
-    if (this.data.audioFile) {
-      this.data.audioContext.stop(); // 停止之前的播放，确保每次播放从头开始
-      this.data.audioContext.src = this.data.audioFile;  // 确保最新的文件路径被设置
+    // 根据页面类型选择音频文件
+    const audioFile = this.data.showConsentPage 
+      ? this.data.consentAudioFile 
+      : this.data.audioFile;
+    
+    if (audioFile) {
+      this.data.audioContext.stop();
+      this.data.audioContext.src = audioFile;
       this.data.audioContext.play();
-      this.setData({
-        isPlaying: true
-      });
+      this.setData({ isPlaying: true });
     } else {
       wx.showToast({
         title: '请先录音',
@@ -507,27 +672,93 @@ canIUseNicknameComp: wx.canIUse('input.type.nickname'),
       }
     },
       // 上传服务器
-  uploadAudio:function() {
-    const filePath = this.data.audioFile; // 获取音频文件的路径
-    console.log("===uploadFile" + filePath)
-    const file_prifex = this.data.stu_id + "_" + this.data.stu_name + "_" + this.data.textIndex[this.data.currentIndex];
-    if (!filePath || !filePath.includes(file_prifex)) { // 未录制音频
-        if(this.data.isUpload) {
-            this.nextText()
-            return
+      uploadAudio:function() {
+        const filePath = this.data.audioFile; // 获取音频文件的路径
+        console.log("===uploadFile" + filePath)
+        const file_prifex = this.data.stu_id + "_" + this.data.stu_name + "_" + this.data.textIndex[this.data.currentIndex];
+        if (!filePath || !filePath.includes(file_prifex)) { // 未录制音频
+            if(this.data.isUpload) {
+                this.nextText()
+                return
+            }
+            wx.showToast({
+                title: '未找到音频文件',
+                icon: 'none',
+            });
+            return;
+        } 
+        const that = this;
+        const upload_clip = this.data.textIndex[this.data.currentIndex];
+        if (this.checkIsUpload(this.data.clips, upload_clip)) {
+          console.log("更新文件", filePath)
+          this.updateFile(filePath)
+        } else {
+          // 移动检查是否完成所有录音的逻辑到上传成功的回调中
+          wx.showLoading({
+            title: '正在上传中…'
+          })
+          wx.cloud.uploadFile({
+            cloudPath: `${new Date().toISOString().substring(0, 10)}/${this.data.stu_id}_${this.data.stu_name}/语音量表2/${this.data.fileName}`,        
+            filePath: filePath,
+            success: (res) => {
+              console.log('上传成功', res);
+              wx.hideLoading()
+              wx.showToast({ title: '上传成功', icon: 'success', duration: 1000 })
+              
+              let item = {
+                stuId: that.data.stu_id,
+                stuName: that.data.stu_name,
+                stuAge:that.data.stu_age,
+                stuGender:that.data.stu_gender,
+                clipId: upload_clip,
+                timestamp: that.data.fileName.replace(".mp3", "").split("_").splice(-1)[0],
+                fileID: res.fileID
+              }
+              recordDB.add({
+                data: item
+              }).then( res => {
+                item._id = res._id
+                that.setData({
+                  clips: [...that.data.clips, item],
+                })
+                
+                // 在这里检查是否完成所有录音
+                if (that.data.clips.length >= that.data.textLength) {
+                  setTimeout(() => {
+                    wx.showModal({
+                      title: '录音完成',
+                      content: '您已完成全部段落的录音！',
+                      showCancel: false,
+                      confirmText: '确定',
+                      success: (res) => {
+                        if (res.confirm) {
+                          // 禁用下一条按钮
+                          that.setData({
+                            isAllRecordingsComplete: true
+                          });
+                        }
+                      }
+                    });
+                  }, 1000);
+                } else {
+                  // 只有当未完成所有录音时才跳转到下一条
+                  that.nextText()
+                }
+              })
+            },
+            fail: (err) => {
+              console.error('上传失败', err);
+              wx.showToast({
+                title: '上传失败，请稍后再试',
+                icon: 'error',
+                duration: 2000
+              })
+              wx.hideLoading()
+            }
+          })
         }
-        wx.showToast({
-            title: '未找到音频文件',
-            icon: 'none',
-        });
-        return;
-    } else if (this.checkIsUpload(this.data.clips, this.data.textIndex[this.data.currentIndex])) {
-        console.log("更新文件", filePath)
-        this.updateFile(filePath)
-    } else {
-        this.uploadFile(filePath)
-    }
-  },
+      },
+
     // 查询进度
     checkProgress: function (stuId, stuName) {
       recordDB.where({
@@ -560,7 +791,7 @@ canIUseNicknameComp: wx.canIUse('input.type.nickname'),
         title: '正在上传中…'
       })
       wx.cloud.uploadFile({
-        cloudPath: date + "/" + this.data.stu_id + "_" + this.data.stu_name + "/" + this.data.fileName,        
+        cloudPath: date + "/" + this.data.stu_id + "_" + this.data.stu_name + "/" + "语音量表2" + "/" + this.data.fileName,        
         filePath: filePath,
         success: (res) => {
           console.log('上传成功', res);
@@ -569,6 +800,8 @@ canIUseNicknameComp: wx.canIUse('input.type.nickname'),
           let item = {
             stuId: that.data.stu_id,
             stuName: that.data.stu_name,
+            stuAge:that.data.stu_age,
+            stuGender:that.data.stu_gender,
             clipId: upload_clip,
             timestamp: that.data.fileName.replace(".mp3", "").split("_").splice(-1)[0],
             fileID: res.fileID
@@ -595,83 +828,169 @@ canIUseNicknameComp: wx.canIUse('input.type.nickname'),
         }
       })
     },
-      // 更新文件
-  updateFile (filePath) {
-    const that = this;
-    const upload_clip = this.data.textIndex[this.data.currentIndex];
-    wx.showLoading({
-      title: '正在更新录音...',
-    })
-    let clips = this.data.clips
-    for(let i = 0; i < clips.length; i++){
-      let item = this.data.clips[i]
-      if(item.clipId == upload_clip) { // 如果找到了对应的那个item
-        wx.cloud.deleteFile({
-          fileList: [item.fileID]
-        }).then( res => {
-          wx.cloud.uploadFile({
-            cloudPath: item.fileID.split("/")[3] + "/" +  item.fileID.split("/")[4] + "/" + that.data.fileName,
-            filePath: filePath,
-          }).then(res1 => {
-            recordDB.doc(item._id).update({
-              data: {
-                fileID: res1.fileID,
-                timestamp: that.data.fileName.replace(".mp3", "").split("_").splice(-1)[0]
-              }
-            }).then(res2 => {
-              item.fileID = res1.fileID
-              item.timestamp = that.data.fileName.replace(".mp3", "").split("_").splice(-1)[0]
-              clips[i] = item
-              that.setData({
-                clips: clips
-              })
+// 更新文件
+updateFile (filePath) {
+  const that = this;
+  const upload_clip = this.data.textIndex[this.data.currentIndex];
+  wx.showLoading({
+    title: '正在更新录音...',
+  })
+  let clips = this.data.clips
+  for(let i = 0; i < clips.length; i++){
+    let item = this.data.clips[i]
+    if(item.clipId == upload_clip) { // 如果找到了对应的那个item
+      wx.cloud.deleteFile({
+        fileList: [item.fileID]
+      }).then( res => {
+        wx.cloud.uploadFile({
+          cloudPath: item.fileID.split("/")[3] + "/" +  item.fileID.split("/")[4] + "/" + that.data.fileName,
+          filePath: filePath,
+        }).then(res1 => {
+          recordDB.doc(item._id).update({
+            data: {
+              fileID: res1.fileID,
+              timestamp: that.data.fileName.replace(".mp3", "").split("_").splice(-1)[0]
+            }
+          }).then(res2 => {
+            item.fileID = res1.fileID
+            item.timestamp = that.data.fileName.replace(".mp3", "").split("_").splice(-1)[0]
+            clips[i] = item
+            that.setData({
+              clips: clips
+            })
+
+            if (that.data.clips.length >= that.data.textLength) {
+              setTimeout(() => {
+                wx.showModal({
+                  title: '录音完成',
+                  content: '您已完成全部段落的录音！',
+                  showCancel: false,
+                  confirmText: '确定',
+                  success: (res) => {
+                    if (res.confirm) {
+                      // 禁用下一条按钮
+                      that.setData({
+                        isAllRecordingsComplete: true
+                      });
+                    }
+                  }
+                });
+              }, 1000);
+            } else {
+              // 只有当未完成所有录音时才跳转到下一条
               that.nextText()
-            })
-            wx.hideLoading()
-            wx.showToast({ title: '上传成功', icon: 'success', duration: 1000 })
-          }).catch( err => {
-            wx.showToast({
-              title: '更新失败，请稍后再试',
-              icon: 'error',
-              duration: 2000
-            })
-            wx.hideLoading()
+            }
           })
+          wx.hideLoading()
+          wx.showToast({ title: '上传成功', icon: 'success', duration: 1000 })
+        }).catch( err => {
+          wx.showToast({
+            title: '更新失败，请稍后再试',
+            icon: 'error',
+            duration: 2000
+          })
+          wx.hideLoading()
         })
-        break
-      }
+      })
+      break
     }
-  },
+  }
+},
 
-
-// 检查云端进度
+// 检查云端进度11111111111111
+// async checkScaleProgress() {
+//   const that = this;
+//   try {
+//     // 先获取记录总数
+//     const countRes = await scaleDB.where({
+//       stuId: this.data.stu_id,
+//       stuName: this.data.stu_name
+//     }).count();
+    
+//     const total = countRes.total;
+//     let allRecords = [];
+//     const batchSize = 20; // 每次获取20条
+//      // 分页获取所有记录
+//      for (let i = 0; i < total; i += batchSize) {
+//       const res = await scaleDB.where({
+//         stuId: this.data.stu_id,
+//         stuName: this.data.stu_name
+//       }).skip(i).limit(batchSize).get();
+      
+//       allRecords = allRecords.concat(res.data);
+//     }
+//     // 处理获取到的所有记录
+//     if (allRecords.length > 0) {
+//       const scales = [...this.data.scales];
+//       let lastAnsweredIndex = 0;
+      
+//       allRecords.forEach(item => {
+//         const index = scales.findIndex(s => s.id === item.scaleId);
+//         if (index !== -1) {
+//           scales[index].answer = item.answer;
+//           if (index > lastAnsweredIndex) {
+//             lastAnsweredIndex = index;
+//           }
+//         }
+//       });
+//         // 计算进度
+//         const answeredCount = scales.filter(s => s.answer !== null).length;
+//         const progress = Math.floor((answeredCount / scales.length) * 100);
+        
+//         // 查找第一个未答的题目
+//         let firstUnanswered = lastAnsweredIndex;
+//         for (let i = lastAnsweredIndex; i < scales.length; i++) {
+//           if (scales[i].answer === null) {
+//             firstUnanswered = i;
+//             break;
+//           }
+//         }
+        
+//         // 如果所有问题都已答，定位到最后一道题
+//         if (answeredCount === scales.length) {
+//           firstUnanswered = scales.length - 1;
+//         }
+        
+//         that.setData({
+//           scales: scales,
+//           currentScaleIndex: firstUnanswered,
+//           progress: progress,
+//         });
+        
+//         // 提示用户恢复进度
+//         if (answeredCount > 0) {
+//           wx.showToast({
+//             title: `已恢复${answeredCount}题进度`,
+//             icon: 'none',
+//             duration: 2000
+//           });
+//         }
+//       }
+//     } catch (err) {
+//       console.error("获取进度失败:", err);
+//       wx.showToast({
+//         title: '获取进度失败',
+//         icon: 'none'
+//       });
+//     }
+//   },
 async checkScaleProgress() {
   const that = this;
   try {
-    // 先获取记录总数
-    const countRes = await scaleDB.where({
+    // 获取所有记录
+    const res = await scaleDB.where({
       stuId: this.data.stu_id,
-      stuName: this.data.stu_name
-    }).count();
+      stuName: this.data.stu_name,
+      stuAge:this.data.stu_age,
+      stuGender:this.data.stu_gender
+    }).get();
     
-    const total = countRes.total;
-    let allRecords = [];
-    const batchSize = 20; // 每次获取20条
-     // 分页获取所有记录
-     for (let i = 0; i < total; i += batchSize) {
-      const res = await scaleDB.where({
-        stuId: this.data.stu_id,
-        stuName: this.data.stu_name
-      }).skip(i).limit(batchSize).get();
-      
-      allRecords = allRecords.concat(res.data);
-    }
-    // 处理获取到的所有记录
-    if (allRecords.length > 0) {
+    // 处理获取到的记录
+    if (res.data.length > 0) {
       const scales = [...this.data.scales];
       let lastAnsweredIndex = 0;
       
-      allRecords.forEach(item => {
+      res.data.forEach(item => {
         const index = scales.findIndex(s => s.id === item.scaleId);
         if (index !== -1) {
           scales[index].answer = item.answer;
@@ -680,48 +999,48 @@ async checkScaleProgress() {
           }
         }
       });
-        // 计算进度
-        const answeredCount = scales.filter(s => s.answer !== null).length;
-        const progress = Math.floor((answeredCount / scales.length) * 100);
-        
-        // 查找第一个未答的题目
-        let firstUnanswered = lastAnsweredIndex;
-        for (let i = lastAnsweredIndex; i < scales.length; i++) {
-          if (scales[i].answer === null) {
-            firstUnanswered = i;
-            break;
-          }
-        }
-        
-        // 如果所有问题都已答，定位到最后一道题
-        if (answeredCount === scales.length) {
-          firstUnanswered = scales.length - 1;
-        }
-        
-        that.setData({
-          scales: scales,
-          currentScaleIndex: firstUnanswered,
-          progress: progress,
-        });
-        
-        // 提示用户恢复进度
-        if (answeredCount > 0) {
-          wx.showToast({
-            title: `已恢复${answeredCount}题进度`,
-            icon: 'none',
-            duration: 2000
-          });
+      
+      // 计算进度
+      const answeredCount = scales.filter(s => s.answer !== null).length;
+      const progress = Math.floor((answeredCount / scales.length) * 100);
+      
+      // 查找第一个未答的题目
+      let firstUnanswered = lastAnsweredIndex;
+      for (let i = lastAnsweredIndex; i < scales.length; i++) {
+        if (scales[i].answer === null) {
+          firstUnanswered = i;
+          break;
         }
       }
-    } catch (err) {
-      console.error("获取进度失败:", err);
-      wx.showToast({
-        title: '获取进度失败',
-        icon: 'none'
+      
+      // 如果所有问题都已答，定位到最后一道题
+      if (answeredCount === scales.length) {
+        firstUnanswered = scales.length - 1;
+      }
+      
+      that.setData({
+        scales: scales,
+        currentScaleIndex: firstUnanswered,
+        progress: progress,
       });
+      
+      // 提示用户恢复进度
+      if (answeredCount > 0) {
+        wx.showToast({
+          title: `已恢复${answeredCount}题进度`,
+          icon: 'none',
+          duration: 2000
+        });
+      }
     }
-  },
-
+  } catch (err) {
+    console.error("获取进度失败:", err);
+    wx.showToast({
+      title: '获取进度失败',
+      icon: 'none'
+    });
+  }
+},
 // 选择答案
 selectOption(e) {
   const scaleId = parseInt(e.currentTarget.dataset.scaleid);
@@ -740,8 +1059,8 @@ selectOption(e) {
     progress: progress
   });
 
-  // 上传答案到云端，每题单独上传
-  this.uploadScaleAnswer(scaleId, optionIndex);
+  // 上传答案到云端，每题单独上传11111111111111111111
+  // this.uploadScaleAnswer(scaleId, optionIndex);
     
 // 自动跳转到下一题（如果不是最后一题）
 if (currentScaleIndex < scales.length - 1) {
@@ -750,40 +1069,65 @@ if (currentScaleIndex < scales.length - 1) {
   }, 300);
 }
 },
-  // 每题单独上传
-uploadScaleAnswer(scaleId, answer) {
-  const data = {
-    stuId: this.data.stu_id,
-    stuName: this.data.stu_name,
-    scaleId: scaleId,
-    answer: answer,
-    timestamp: new Date().getTime()
-  };
-  
-  scaleDB.where({
-    stuId: this.data.stu_id,
-    stuName: this.data.stu_name,
-    scaleId: scaleId
-  }).get().then(res => {
-    if (res.data.length > 0) {
-      // 更新现有记录
-      scaleDB.doc(res.data[0]._id).update({ data: data })
-        .then(() => console.log("答案更新成功"))
-        .catch(err => console.error("更新失败:", err));
+
+// 计算总分
+calculateTotalScore() {
+  const { scales } = this.data;
+  let totalScore = 0;
+
+  scales.forEach(scale => {
+    const itemId = scale.id;
+    const answer = scale.answer; // 0: "是", 1: "否"
+
+    // 判断是否是反向计分题
+    const isReverse = REVERSE_ITEMS.includes(itemId);
+
+    // 计算当前题目的得分
+    if (isReverse) {
+      // 反向题：答"否"(1)得1分，答"是"(0)得0分
+      totalScore += answer === 1 ? 1 : 0;
     } else {
-      // 创建新记录
-      scaleDB.add({ data: data })
-        .then(() => console.log("答案保存成功"))
-        .catch(err => console.error("保存失败:", err));
+      // 正向题：答"是"(0)得1分，答"否"(1)得0分
+      totalScore += answer === 0 ? 1 : 0;
     }
-  }).catch(err => {
-    console.error("查询记录失败:", err);
-    wx.showToast({
-      title: '保存答案失败',
-      icon: 'none'
-    });
   });
+  return totalScore;
 },
+
+// 每题单独上传1111111111111111111
+// uploadScaleAnswer(scaleId, answer) {
+//   const data = {
+//     stuId: this.data.stu_id,
+//     stuName: this.data.stu_name,
+//     scaleId: scaleId,
+//     answer: answer,
+//     timestamp: new Date().getTime()
+//   };
+  
+//   scaleDB.where({
+//     stuId: this.data.stu_id,
+//     stuName: this.data.stu_name,
+//     scaleId: scaleId
+//   }).get().then(res => {
+//     if (res.data.length > 0) {
+//       // 更新现有记录
+//       scaleDB.doc(res.data[0]._id).update({ data: data })
+//         .then(() => console.log("答案更新成功"))
+//         .catch(err => console.error("更新失败:", err));
+//     } else {
+//       // 创建新记录
+//       scaleDB.add({ data: data })
+//         .then(() => console.log("答案保存成功"))
+//         .catch(err => console.error("保存失败:", err));
+//     }
+//   }).catch(err => {
+//     console.error("查询记录失败:", err);
+//     wx.showToast({
+//       title: '保存答案失败',
+//       icon: 'none'
+//     });
+//   });
+// },
 
   // 切换问题
   prevScale() {
@@ -818,48 +1162,164 @@ uploadScaleAnswer(scaleId, answer) {
     }
   },
 
-// 提交量表
-submitScales() {
-  const allAnswered = this.data.scales.every(scale => scale.answer !== null);
+// 提交量表1111111111111111111111111111111
+// submitScales() {
+//   const allAnswered = this.data.scales.every(scale => scale.answer !== null);
   
+//   if (allAnswered) {
+//     wx.showModal({
+//       title: '提交确认',
+//       content: '您确定要提交量表吗？提交后无法修改',
+//       cancelText: '取消',
+//       confirmText: '确定',
+//       success: (res) => {
+//         if (res.confirm) {
+//           this.setData({ 
+//             isScaleComplete: true,
+//             isScaleSubmitted: true, 
+//             showRecording: true  // 显示录音界面
+//           });
+//           wx.showToast({
+//             title: '提交成功！',
+//             icon: 'success',
+//             duration: 2000
+//           });
+//         }
+//       }
+//     });
+//   } else {
+//     wx.showToast({
+//       title: '请您完成全部作答，才能提交！',
+//       icon: 'none'
+//     });
+//   }
+// },
+// 修改submitScales方法，使用循环添加记录
+async submitScales() {
+  const allAnswered = this.data.scales.every(scale => scale.answer !== null);
+  if (!allAnswered) {
+    wx.showToast({ title: '请完成全部题目', icon: 'none' });
+    return;
+  }
+  // 计算总分
+  const totalScore = this.calculateTotalScore();
+  console.log('量表总分:', totalScore);
+
   if (allAnswered) {
     wx.showModal({
       title: '提交确认',
       content: '您确定要提交量表吗？提交后无法修改',
       cancelText: '取消',
       confirmText: '确定',
-      success: (res) => {
+      success: async (res) => {
         if (res.confirm) {
-          this.setData({ 
-            isScaleComplete: true,
-            isScaleSubmitted: true, 
-            showRecording: true  // 显示录音界面
+          wx.showLoading({
+            title: '正在提交...',
+            mask: true
           });
-          wx.showToast({
-            title: '提交成功！',
-            icon: 'success',
-            duration: 2000
-          });
+          
+          try {
+            // 准备所有答案数据
+            const answers = this.data.scales.map(scale => ({
+              scaleId: scale.id,
+              answer: scale.answer,
+              answerText: scale.answer === 0 ? "是" : "否" // 方便阅读
+            }));
+            console.log("data:",this.data);
+            const uploadData = {
+              stuId: this.data.stu_id,
+              stuName: this.data.stu_name,
+              stuAge:this.data.stu_age,
+              stuGender:this.data.stu_gender,
+              answers: answers, // 所有题目的答案
+              totalScore: totalScore, // 计算得到的总分
+              isHighRisk: totalScore >= 12, // 是否高风险
+              timestamp: new Date().getTime() // 时间戳
+            };
+
+            // 先删除旧的记录（如果有）
+            const oldRecords = await scaleDB.where({
+              stuId: this.data.stu_id,
+              stuName: this.data.stu_name,
+              stuAge:this.data.stu_age,
+              stuGender:this.data.stu_gender
+            }).get();
+            
+            if (oldRecords.data.length > 0) {
+              const deletePromises = oldRecords.data.map(record => 
+                scaleDB.doc(record._id).remove()
+              );
+              await Promise.all(deletePromises);
+            }
+
+            // 批量添加新记录 - 改用循环添加
+            // const addPromises = answers.map(answer => {
+            //   console.log(`正在添加量表ID: ${answer.scaleId}, 答案: ${answer.answer}`);
+            //   scaleDB.add({ data: answer, totalScore});
+            // }
+            // );            
+            console.log('上传数据：');
+            console.log(uploadData);
+
+            const result = await scaleDB.add({ data: uploadData });
+            console.log('云数据库返回:', result);
+
+            // try {
+            //   const res = await scaleDB.add({ data: uploadData });
+            //   console.log('云数据库返回结果:', res);
+            //   console.log('数据已成功存入云数据库，文档ID:', res._id);
+            // } catch (err) {
+            //   console.error('上传失败:', err);
+            // }
+
+            //await Promise.all(addPromises);
+            
+            wx.hideLoading();
+            wx.showToast({
+              title: '提交成功！',
+              icon: 'success',
+              duration: 2000
+            });
+            
+            this.setData({ 
+              isScaleComplete: true,
+              isScaleSubmitted: true, 
+              showRecording: true  // 显示录音界面
+            });
+            console.log("提交完成，界面状态已更新");
+            
+          } catch (err) {
+            console.error("提交失败:", err);
+            wx.hideLoading();
+            wx.showToast({
+              title: '提交失败，请重试',
+              icon: 'none',
+              duration: 2000
+            });
+          }
         }
       }
     });
   } else {
     wx.showToast({
       title: '请您完成全部作答，才能提交！',
-      icon: 'none'
+      icon: 'none',
+      duration: 2000
     });
   }
 },
   
+
+
 onUnload() {
-  // 清理录音文字定时器
+  // 清理定时器
   if (this.data.recordingTextTimer) {
     clearInterval(this.data.recordingTextTimer);
   }
-  // 清理计时器
   if (this.data.timer) {
     clearInterval(this.data.timer);
   }
+  
   // 停止音频播放
   if (this.data.audioContext) {
     this.data.audioContext.stop();

@@ -1,5 +1,5 @@
 <view class="v1" style="height:clientHeightclientHeight+'px''auto'">
- 
+ <!--此为语音量表1 的信息登记部分-->>
  <!-- v2父容器  子view使用绝对布局 -->
    <view class="v2" style="position: relative; left: 103rpx; top: 4rpx">
      <view class="dltext" style="width: 331rpx; height: 89rpx; display: block; box-sizing: border-box; left: -25rpx; top: 0rpx; position: absolute">信息登记</view>
@@ -7,7 +7,7 @@
      <!-- 手机号 -->
      <view class="phoneCs">
        <!-- <image src="/images/zhang.png" class="ph"></image> -->
-       <input placeholder="请输入学号" type="text" bindinput="studentID" />
+       <input placeholder="请输入学号或采集单位" type="text" bindinput="studentID" />
      </view>
      <!-- 密码 -->
      <view class="passwordCs">
@@ -20,4 +20,4 @@
      </view>
    </view>
  </view>
-  
+ <custom-tab-bar />

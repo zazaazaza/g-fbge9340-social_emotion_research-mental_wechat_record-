@@ -14,8 +14,19 @@ App({
         // 发送 res.code 到后台换取 openId, sessionKey, unionId
       }
     })
+        // 冷启动时恢复选中状态
+        const tabBarSelectedIndex = wx.getStorageSync('TAB_BAR_INDEX') || 0;
+        this.globalData.tabBarSelectedIndex = tabBarSelectedIndex;
   },
+
   globalData: {
-    userInfo: null
-  }
+    userInfo: null,
+    tabBarSelectedIndex: 0 // 必须初始化
+  },
+
+  // onLaunch() {
+  //   // 冷启动时恢复选中状态
+  //   const tabBarSelectedIndex = wx.getStorageSync('TAB_BAR_INDEX') || 0;
+  //   this.globalData.tabBarSelectedIndex = tabBarSelectedIndex;
+  // }
 })

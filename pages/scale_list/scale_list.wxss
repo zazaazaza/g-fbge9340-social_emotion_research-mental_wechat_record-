@@ -1,4 +1,8 @@
 /* pages/scale_list/scale_list.wxss */
+page {
+  height: 100%;
+  overflow: hidden;
+}
 .container {
   padding: 20rpx;
   display: flex;
@@ -6,6 +10,87 @@
   min-height: 100vh;
 }
 
+/* 知情同意书 */
+.recording-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 90%;
+  width: 100%;
+  padding: 0;
+}
+
+.container_horizontal {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  margin: 10rpx 0;
+}
+
+.text-content {
+  width: 550rpx;
+  height: 500rpx; 
+  border: 1rpx solid #ccc;
+  padding: 10rpx;
+  font-size: 40rpx;
+  overflow: hidden;
+  font-family: 'KaiTi', '楷体', '楷体_GB2312';
+  margin: 0 20rpx;
+}
+
+.record-button {
+  width: 200rpx;
+  height: 200rpx;
+  margin-top: 100rpx;
+  border-radius: 50%;
+  background-color: #007AFF;
+  color: #fff;
+  font-size: 32rpx;
+  line-height: 200rpx;
+  text-align: center;
+}
+
+.record-button.recording {
+  background-color: #007AFF;
+  animation: pulse 1.5s infinite;
+}
+
+.play-button {
+  width: 150rpx;
+  height: 60rpx;
+  background-color: #3D9970;
+  color: #fff;
+  font-size: 30rpx;
+  line-height: 60rpx;
+  text-align: center;
+  margin: 25rpx;
+  border-radius: 0;
+}
+
+.play-button.playing {
+  background-color: #3D9970;
+}
+
+.progress-info {
+  font-size: 28rpx;
+  color: #000; 
+  position: relative;
+  top: -100rpx; 
+  margin: 0; 
+}
+
+.upload-status {
+  margin: 15rpx 0;
+  font-size: 34rpx;
+  text-align: center;
+}
+
+.next-btn {
+  background-color: #4caf50;
+  color: white;
+}
 
 /* 进度条样式 */
 .progress-container {
@@ -23,6 +108,7 @@
   overflow: hidden;
   box-shadow: inset 0 1rpx 3rpx rgba(0,0,0,0.1);
 }
+
 .progress-fill {
   height: 100%;
   background: linear-gradient(90deg, #4CAF50, #8BC34A);
@@ -105,8 +191,9 @@
 .scrollarea {
   flex: 1;
   height: 100vh;
-  overflow-y: auto;
+  overflow: hidden;
 }
+
 .recording-container {
   display: flex;
   flex-direction: column;
@@ -117,78 +204,17 @@
   padding: 0;
 }
 
-.container_horizontal {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  margin: 10rpx 0;
-}
-
-.text-content {
-  width: 550rpx;
-  height: 500rpx; 
-  border: 1rpx solid #ccc;
-  padding: 10rpx;
-  font-size: 40rpx;
-  overflow: auto;
-  font-family: 'KaiTi', '楷体', '楷体_GB2312';
-  margin: 0 20rpx;
-}
-
-.arrow{
+.arrow {
   width: 60rpx;
   height: 60rpx;
-}
-.upload-status {
-  margin: 15rpx 0;
-  font-size: 34rpx;
-  text-align: center;
-}
-
-.record-button {
-  width: 200rpx;
-  height: 200rpx;
-  margin-top: 100rpx;
-  border-radius: 50%;
-  background-color: #007AFF;
-  color: #fff;
-  font-size: 32rpx;
-  line-height: 200rpx;
-  text-align: center;
-}
-
-.record-button.recording {
-  background-color: #007AFF;
-  animation: pulse 1.5s infinite;
-}
-
-
-.play-button {
-  width: 150rpx;
-  height: 60rpx;
-  background-color: #3D9970;
-  color: #fff;
-  font-size: 30rpx;
-  line-height: 60rpx;
-  text-align: center;
-  margin: 25rpx;
-  border-radius: 0;
-}
-.play-button.playing {
-  background-color: #3D9970;
 }
 
 .recording-text {
   font-size: 35rpx;
   margin: 10rpx 0;
 }
-
-.progress-info {
-  font-size: 28rpx;
-  color: #000; 
-  position: relative;
-  top: -100rpx; 
-  margin: 0; 
-
+.disabled {
+  background-color: #cccccc !important;
+  color: #888888 !important;
+  pointer-events: none;
 }

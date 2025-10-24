@@ -1,19 +1,60 @@
 <!--pages/scale_list/scale_list.wxml-->
 <view class="container">
+  <!-- 知情同意书部分 -->
+  <block wx:if="{{showConsentPage}}">
+    <view class="container">
+      <view class="text-content">
+        {{consentText}}
+      </view>
+      
+      <view class="upload-status">
+        当前状态
+        <text style="color: {{isConsentUploaded ? 'green' : 'red'}}; font-weight: bold;">
+          {{isConsentUploaded ? '已上传' : '未上传'}}
+        </text>
+      </view>
+  
+      <icon 
+        class="record-button {{consentRecording ? 'recording' : ''}}"
+        bindtap="changeStatus">
+        {{ consentRecording ? '停止录音' : consentRecordingBtnText }}
+      </icon>
+      
+      <text class='recording-text' wx:if="{{consentRecording}}">{{recordingText}}</text>
+  
+      <view class="container_horizontal">
+        <icon 
+          class="play-button {{consentIsPlaying ? 'playing' : ''}}"
+          bindtap="{{consentIsPlaying ? 'stopRecordedAudio' : 'playRecordedAudio'}}">
+          {{ consentIsPlaying ? '停止播放' : '播放录音' }}
+        </icon>
+        
+        <icon 
+          class="play-button"
+          bindtap="uploadConsentAudio">
+          上传
+        </icon>
+      </view>
+      
+      <text class="progress-info">
+        当前进度: {{ currentTime }} 秒，总时长: {{ duration }} 秒
+      </text>
+    </view>
+  </block>
+  
   <!-- 量表内容 -->
   <view>
-    <block wx:if="{{!isScaleComplete}}">
-
-   <view class="progress-container">
-     <view class="progress-bar">
-      <view class="progress-fill" style="width:{{progress}}%;"></view>
-  </view>
-  <text class="progress-text">{{progress}}%</text>
-</view>
+    <block wx:if="{{!showConsentPage && !showRecording}}">
+      <view class="progress-container">
+        <view class="progress-bar">
+          <view class="progress-fill" style="width:{{progress}}%;"></view>
+        </view>
+        <text class="progress-text">{{progress}}%</text>
+      </view>
     </block>
     
     <!-- 量表问题区域 -->
-    <block wx:if="{{!isScaleComplete}}">
+    <block wx:if="{{!showConsentPage && !showRecording}}">
       <view class="scale-container">
         <view class="scale-header">
           <text>问题 {{currentScaleIndex+1}}/{{scales.length}}</text>
@@ -54,8 +95,8 @@
       </view>
     </block>
     
-     <!-- 录音部分 -->
-     <block wx:if="{{isScaleComplete}}">
+    <!-- 录音部分 -->
+    <block wx:if="{{!showConsentPage && showRecording }}">
       <view class="container">
         <text>段落编号：{{currentIndex+1}}/{{textLength}}</text>
         
@@ -74,10 +115,10 @@
     
         <!-- 圆形按钮 -->
         <icon 
-        class="record-button {{isRecording ? 'recording' : ''}}"
-        bindtap="changeStatus">
-        {{ isRecording ? '停止录音' : recordingBtnText }}
-      </icon>
+          class="record-button {{isRecording ? 'recording' : ''}}"
+          bindtap="changeStatus">
+          {{ isRecording ? '停止录音' : recordingBtnText }}
+        </icon>
         
         <text class='recording-text' wx:if="{{isRecording}}">{{recordingText}}</text>
     
@@ -89,10 +130,10 @@
           </icon>
           
           <icon 
-            class="play-button"
-            bindtap="uploadAudio">
-            下一条
-          </icon>
+          class="play-button {{isAllRecordingsComplete ? 'disabled' : ''}}"
+          bindtap="{{isAllRecordingsComplete ? '' : 'uploadAudio'}}">
+          下一条
+        </icon>
         </view>
         
         <text class="progress-info">

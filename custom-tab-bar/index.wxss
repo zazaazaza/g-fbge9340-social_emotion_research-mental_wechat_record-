@@ -1,0 +1,30 @@
+.tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 100px;  /* 可以自由调整高度 */
+  display: flex;
+  background: #fff;
+  border-top: 1px solid #eee;
+  z-index: 999;
+}
+
+.tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 10px 0;
+}
+
+.tab-item.active {
+  color: #3cc51f;  /* 选中颜色 */
+}
+
+.icon {
+  width: 50px;   /* 可以自由调整图标大小 */
+  height: 50px;  /* 可以自由调整图标大小 */
+  margin-bottom: 5px;
+}

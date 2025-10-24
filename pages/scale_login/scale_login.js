@@ -2,6 +2,10 @@ Page({
   data: {
     studentId: '',
     name: '',
+    age:'',
+    gender:'',
+    genderIndex: 0,  // 性别的索引
+    genderOptions: ['男', '女'], // 性别选项
     clientHeight: ''  // 添加高度数据用于布局
   },
 
@@ -30,10 +34,25 @@ Page({
       name: e.detail.value 
     });
   },
+  // 年龄输入处理
+  studentAge(e) {
+    this.setData({
+      age: e.detail.value
+    });
+  },
 
+  // 性别选择处理
+  studentGender(e) {
+    const genderIndex = e.detail.value;  // 获取picker选中的索引
+    this.setData({
+      genderIndex: genderIndex,
+      gender: this.data.genderOptions[genderIndex]  // 设置性别的显示文本
+      //gender: e.detail.value
+    });
+  },
   // 登录提交
   goadmin() {
-    const { studentId, name } = this.data;
+    const { studentId, name, age, gender } = this.data;
     
     if (!studentId) {
       wx.showToast({ 
@@ -51,10 +70,29 @@ Page({
       return;
     }
     
+     // 校验年龄
+     if (!age) {
+      wx.showToast({
+        icon: 'none',
+        title: '年龄不能为空'
+      });
+      return;
+    }
+
+    // 校验性别
+    if (!gender) {
+      wx.showToast({
+        icon: 'none',
+        title: '性别不能为空'
+      });
+      return;
+    }
     // 存储用户信息
     wx.setStorageSync('stu_id', studentId);
     wx.setStorageSync('stu_name', name);
-    
+    wx.setStorageSync('stu_age', age);
+    wx.setStorageSync('stu_gender', gender);
+    console.log("存储成功：",this.data);
     // 添加登录成功提示
     wx.showToast({
       icon: 'success',

@@ -7,7 +7,7 @@
         <!-- 手机号 -->
         <view class="phoneCs">
           <!-- <image src="/images/zhang.png" class="ph"></image> -->
-          <input placeholder="请输入学号" type="text" bindinput="studentID" />
+          <input placeholder="请输入学号或采集单位" type="text" bindinput="studentID" />
         </view>
         <!-- 密码 -->
         <view class="passwordCs">
@@ -20,5 +20,5 @@
         </view>
       </view>
     </view>
-     
+<custom-tab-bar />
    

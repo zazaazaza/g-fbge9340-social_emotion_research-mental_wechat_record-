@@ -370,7 +370,7 @@ Page({
         title: '正在上传中…'
     })
     wx.cloud.uploadFile({
-        cloudPath: date + "/" + this.data.stu_id + "_" + this.data.stu_name + "/" + this.data.fileName,        
+        cloudPath: date + "/" +this.data.stu_id + "_" + this.data.stu_name + "/" +"语音量表1"+ "/" + this.data.fileName,        
         filePath: filePath,
         success: (res) => {
             console.log('上传成功', res);

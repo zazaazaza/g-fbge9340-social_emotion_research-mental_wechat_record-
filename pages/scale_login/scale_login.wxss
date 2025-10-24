@@ -11,7 +11,7 @@
   margin-top: 150rpx;
   left: 100rpx; 
   width: 545rpx;
-  height: 600rpx;
+  height: 1500rpx;
   background-color: rgb(250, 248, 248);
   border-radius: 50rpx;
 }
@@ -64,6 +64,7 @@
   background-color: white;
 
 }
+
 /* 密码图标 */
 .v1 .v2 .passwordCs .ps{
   margin-top: 5rpx;
@@ -85,12 +86,48 @@
   margin-top: 25rpx;
   margin-left: 30rpx;
 }
+/* 年龄输入框 */
+.v1 .v2 .ageCs {
+  margin-top: 650rpx;
+  margin-left: 25rpx;
+  position: absolute;
+  display: flex;
+  width: 480rpx;
+  height: 90rpx;
+  background-color: white;
+}
+
+/* 性别选择框 */
+.v1 .v2 .genderCs {
+  margin-top: 500rpx;
+  margin-left: 25rpx;
+  position: absolute;
+  display: flex;
+  width: 480rpx;
+  height: 90rpx;
+  background-color: white;
+}
+/* picker容器 */
+.v1 .v2 .genderCs .picker {
+  width: 400rpx;
+  font-size: 80rpx;
+  display: flex;
+  align-items: center;
+}
+
+/* 输入框样式 */
+.v1 .v2 input {
+  width: 400rpx;
+  font-size: 30rpx;
+  margin-top: 25rpx;
+  margin-left: 30rpx;
+}
 /* 登录按钮容器view */
 .v1 .v2 .denglu{
   width: 480rpx;
   height: 80rpx;
   position: absolute;
-  margin-top:515rpx;
+  margin-top:805rpx;
   margin-left:25rpx;
   
 }

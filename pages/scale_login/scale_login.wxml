@@ -1,5 +1,5 @@
 <view class="v1" style="height:clientHeightclientHeight+'px''auto'">
- 
+  <!--此为语音量表2 的信息登记部分-->>
   <!-- v2父容器  子view使用绝对布局 -->
     <view class="v2" style="position: relative; left: 103rpx; top: 4rpx">
       <view class="dltext" style="width: 331rpx; height: 89rpx; display: block; box-sizing: border-box; left: -25rpx; top: 0rpx; position: absolute">信息登记</view>
@@ -7,18 +7,32 @@
       <!-- 手机号 -->
       <view class="phoneCs">
         <!-- <image src="/images/zhang.png" class="ph"></image> -->
-        <input placeholder="请输入学号" type="text" bindinput="studentID" />
+        <input placeholder="请输入学号或采集单位" type="text" bindinput="studentID" />
       </view>
       <!-- 密码 -->
       <view class="passwordCs">
         <!-- <image src="/images/mi.png" class="ps"></image> -->
         <input placeholder="请输入姓名" type="text" bindinput="studentName" />
       </view>
+       <!-- 年龄 -->
+      <view class="ageCs">
+        <input placeholder="请输入年龄" type="number" bindinput="studentAge" value="{{age}}"/>
+      </view>
+      <!-- 性别 -->
+      <view class="genderCs">
+        <picker mode="selector" range="{{genderOptions}}" bindchange="studentGender">
+          <view class="picker">
+            <input value="{{gender}}" placeholder="请选择性别" disabled />
+          </view>
+        </picker>
+      </view>
+
+
       <!-- 登录按钮 -->
       <view class="denglu">
         <button class="btn-dl" type="primary" bindtap="goadmin">登录</button>
       </view>
     </view>
   </view>
-   
+  <custom-tab-bar />
  

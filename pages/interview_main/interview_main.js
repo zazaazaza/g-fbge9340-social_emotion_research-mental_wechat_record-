@@ -65,8 +65,12 @@ Page({
                 success: function() {
                   // 在提示显示完成后跳转
                   setTimeout(function() {
+                 
                     wx.navigateTo({
                       url: '/pages/interview_agreement/interview_agreement',
+                      fail: (err) => {
+                        console.error('信息登记跳转失败详情:', err);
+                      }
                     });
                   }, 500); // 延迟与提示持续时间相同
                 }

@@ -1,0 +1,44 @@
+<!-- <view class="tab-bar">
+  <view 
+    class="tab-item {{selected === 0 ? 'active' : ''}}" 
+    bindtap="switchTab" 
+    data-index="0"
+  >
+    <image src="{{selected === 0 ? '/images/login_select.png' : '/images/login.png'}}" class="icon"></image>
+    <text>语音量表1</text>
+  </view>
+  
+  <view 
+    class="tab-item {{selected === 1 ? 'active' : ''}}" 
+    bindtap="switchTab" 
+    data-index="1"
+  >
+    <image src="{{selected === 1 ? '/images/interview_select.png' : '/images/interview.png'}}" class="icon"></image>
+    <text>访谈</text>
+  </view>
+  
+  <view 
+    class="tab-item {{selected === 2 ? 'active' : ''}}" 
+    bindtap="switchTab" 
+    data-index="2"
+  >
+    <image src="{{selected === 2 ? '/images/login_select.png' : '/images/login.png'}}" class="icon"></image>
+    <text>语音量表2</text>
+  </view>
+</view> -->
+
+<view class="tab-bar">
+  <block wx:for="{{list}}" wx:key="index">
+    <view 
+      class="tab-item {{selected === index ? 'active' : ''}}" 
+      bindtap="switchTab" 
+      data-index="{{index}}"
+    >
+      <image 
+        src="{{selected === index ? item.selectedIconPath : item.iconPath}}" 
+        class="icon"
+      ></image>
+      <text>{{item.text}}</text>
+    </view>
+  </block>
+</view>
